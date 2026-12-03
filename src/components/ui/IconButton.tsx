@@ -16,6 +16,8 @@ interface IconButtonProps {
   disabled?: boolean;
   /** `true` cuando el boton muestra/oculta algo, para lectores de pantalla. */
   isPressed?: boolean;
+  /** Para botones pegados a un borde de la pantalla, asi el tooltip no se corta. */
+  tooltipAlign?: "start" | "center" | "end";
 }
 
 /**
@@ -30,9 +32,10 @@ export function IconButton({
   isActive = false,
   disabled = false,
   isPressed,
+  tooltipAlign,
 }: IconButtonProps) {
   return (
-    <Tooltip label={label}>
+    <Tooltip label={label} align={tooltipAlign}>
       <button
         type="button"
         onClick={onClick}
