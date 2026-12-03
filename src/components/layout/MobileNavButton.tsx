@@ -11,7 +11,12 @@ export function MobileNavButton() {
 
   return (
     <div className="shrink-0 md:hidden">
-      <IconButton icon={Menu} label="Abrir menú" onClick={openNav} />
+      <IconButton
+        icon={Menu}
+        label="Abrir menú"
+        onClick={openNav}
+        tooltipAlign="start"
+      />
     </div>
   );
 }

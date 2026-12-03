@@ -4,7 +4,6 @@ import {
   BLOCKED_BADGE_LABEL,
   DIRECT_MESSAGES_TITLE,
   NEW_DIRECT_MESSAGE_LABEL,
-  NO_CONVERSATIONS_YET,
   stripMessageMarkdown,
   type User,
 } from "@discordia/client-shared";
@@ -19,6 +18,7 @@ import { cn } from "@/lib/cn";
 import { usePresenceOf } from "@/hooks/usePresence";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
+import { DmListEmpty } from "./DmListEmpty";
 import { DmListError } from "./DmListError";
 
 interface DmRailListProps {
@@ -85,7 +85,7 @@ export function DmRailList({
         </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-2 py-2">
+      <div className="flex flex-1 flex-col overflow-y-auto px-2 py-2">
         <div className="mb-2 flex items-center justify-between px-2">
           <span className="text-content-subtle text-[11px] font-bold tracking-wider uppercase">
             Directos
@@ -110,9 +110,7 @@ export function DmRailList({
             onRetry={onRetryLoad}
           />
         ) : conversations.length === 0 ? (
-          <p className="text-content-subtle px-2 text-xs">
-            {NO_CONVERSATIONS_YET}
-          </p>
+          <DmListEmpty />
         ) : (
           conversations.map(
             ({
