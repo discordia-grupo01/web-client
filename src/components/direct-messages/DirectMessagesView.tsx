@@ -1,20 +1,24 @@
 "use client";
 
-import type {
-  MessageAuthor,
-  ServerSummary,
-  User,
+import {
+  DIRECT_MESSAGES_TITLE,
+  type MessageAuthor,
+  type ServerSummary,
+  type User,
 } from "@discordia/client-shared";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
+import { MobileNavButton } from "@/components/layout/MobileNavButton";
 import { useMobilePanels } from "@/contexts/MobilePanelsContext";
 import { SidePanel } from "@/components/layout/SidePanel";
+import { UserPanel } from "@/components/profile/UserPanel";
 import { PublicProfileModal } from "@/components/profile/PublicProfileModal";
 import { useDmCandidates } from "@/components/direct-messages/hooks/useDmCandidates";
 import type { useDirectMessages } from "@/hooks/useDirectMessages";
 
 import { DmConversation } from "./DmConversation";
+import { DmListEmpty } from "./DmListEmpty";
 import { DmRailList } from "./DmRailList";
 import { StartDmModal } from "./StartDmModal";
 
@@ -24,6 +28,8 @@ interface DirectMessagesViewProps {
   onOpenOwnProfile: () => void;
   servers: ServerSummary[];
   directMessages: ReturnType<typeof useDirectMessages>;
+  /** Reemplaza el panel principal cuando no hay nada que mostrar; la lista de DMs queda vacia, sin acciones. */
+  welcome?: ReactNode;
 }
 
 /** Puramente presentacional: el estado de los DMs vive en `HomeShell` (`useDirectMessages`), para que sobreviva a cambiar de vista. */
@@ -33,6 +39,7 @@ export function DirectMessagesView({
   onOpenOwnProfile,
   servers,
   directMessages,
+  welcome = null,
 }: DirectMessagesViewProps) {
   const { openPanel, close: closeMobilePanel } = useMobilePanels();
   const [isStartModalOpen, setIsStartModalOpen] = useState(false);
@@ -47,7 +54,7 @@ export function DirectMessagesView({
     isConnected,
     retry,
   } = directMessages;
-  const isListDocked = !activeSummary;
+  const isListDocked = !activeSummary && !welcome;
 
   // Con la lista fija no hay drawer: si venia abierto, su backdrop la taparia.
   useEffect(() => {
@@ -59,6 +66,41 @@ export function DirectMessagesView({
     currentAuthor?.id ?? null,
     isStartModalOpen,
   );
+
+  if (welcome) {
+    return (
+      <div className="flex min-w-0 flex-1 overflow-hidden">
+        <SidePanel position="afterRail" isOpen={openPanel === "nav"}>
+          <div
+            className="flex w-60 shrink-0 flex-col overflow-hidden"
+            style={{ background: "var(--bg-channels)" }}
+          >
+            <div
+              className="flex h-12 shrink-0 items-center px-4"
+              style={{ borderBottom: "1px solid var(--border)" }}
+            >
+              <span className="font-display text-content text-sm font-semibold">
+                {DIRECT_MESSAGES_TITLE}
+              </span>
+            </div>
+            <DmListEmpty />
+            {ownProfile ? (
+              <UserPanel user={ownProfile} onClick={onOpenOwnProfile} />
+            ) : null}
+          </div>
+        </SidePanel>
+        <div
+          className="flex min-w-0 flex-1 flex-col overflow-hidden"
+          style={{ background: "var(--bg-chat)" }}
+        >
+          <div className="border-line flex h-12 shrink-0 items-center gap-1 border-b px-2 md:hidden">
+            <MobileNavButton />
+          </div>
+          {welcome}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-w-0 flex-1 overflow-hidden">

@@ -20,7 +20,7 @@ import { PrivateCallBanner } from "@/components/private-call/PrivateCallBanner";
 import { PrivateCallDialog } from "@/components/private-call/PrivateCallDialog";
 import { PrivateCallNotice } from "@/components/private-call/PrivateCallNotice";
 import { PrivateCallProvider } from "@/contexts/PrivateCallContext";
-import { HomeView } from "@/components/home/HomeView";
+import { EmptyState } from "@/components/home/EmptyState";
 import { LoadingScreen } from "@/components/home/LoadingScreen";
 import { ServerRail } from "@/components/home/ServerRail";
 import { ServerDeletedModal } from "@/components/home/ServerDeletedModal";
@@ -547,6 +547,7 @@ function HomeShellContent({
     isProfileLoaded &&
     areServersLoaded &&
     (!currentAuthor || (mentions.isLoaded && !directMessages.isLoading));
+
   const gate = useLoadingGate(isReady);
   if (gate === "waiting") {
     return (
@@ -592,6 +593,7 @@ function HomeShellContent({
       );
       return [...withoutDuplicate, server];
     });
+    setView("servers");
     setSelectedServerId(server.id);
     setIsCreateModalOpen(false);
     setIsJoinModalOpen(false);
@@ -602,6 +604,18 @@ function HomeShellContent({
       prev.map((existing) => (existing.id === server.id ? server : existing)),
     );
   }
+
+  // Inicio es Mensajes Directos: si no hay un servidor seleccionado (por
+  // ejemplo, al salir del que estaba abierto) se vuelve ahi.
+  const isDirectMessagesView = view === "direct-messages" || !selectedServer;
+  // Sin servidores ni conversaciones no hay nada que listar: en lugar de la
+  // lista vacia se muestra la bienvenida para crear o unirse a un servidor.
+  const isWelcome =
+    isDirectMessagesView &&
+    servers.length === 0 &&
+    directMessages.conversations.length === 0 &&
+    !directMessages.activeSummary &&
+    !directMessages.loadError;
 
   return (
     <OwnProfileProvider value={ownProfileValue}>
@@ -622,10 +636,11 @@ function HomeShellContent({
                     <ServerRail
                       servers={servers}
                       selectedServerId={selectedServerId}
-                      isDirectMessagesActive={view === "direct-messages"}
+                      isDirectMessagesActive={isDirectMessagesView}
                       isDockedOnMobile={
-                        view === "direct-messages" &&
-                        !directMessages.activeSummary
+                        isDirectMessagesView &&
+                        !directMessages.activeSummary &&
+                        !isWelcome
                       }
                       unreadDmCount={unreadDmCount}
                       unreadByServer={unread.byServer}
@@ -640,17 +655,26 @@ function HomeShellContent({
                       onCreateClick={() => setIsCreateModalOpen(true)}
                     />
 
-                    {!isRestored ? null : view === "direct-messages" ? (
+                    {!isRestored ? null : isDirectMessagesView ? (
                       <DirectMessagesView
                         currentAuthor={currentAuthor}
                         ownProfile={ownProfile}
                         onOpenOwnProfile={() => setOwnProfileServerId(null)}
                         servers={servers}
                         directMessages={directMessages}
+                        welcome={
+                          isWelcome ? (
+                            <EmptyState
+                              userName={user?.name}
+                              onCreateClick={() => setIsCreateModalOpen(true)}
+                              onJoinClick={() => setIsJoinModalOpen(true)}
+                            />
+                          ) : null
+                        }
                       />
-                    ) : selectedServer?.suspended ? (
+                    ) : selectedServer.suspended ? (
                       <ServerSuspendedNotice />
-                    ) : selectedServer ? (
+                    ) : (
                       <ServerView
                         key={`${selectedServer.id}:${serverViewNonce}`}
                         server={selectedServer}
@@ -670,15 +694,6 @@ function HomeShellContent({
                         onPendingReportsChanged={() =>
                           void pendingReports.refresh(selectedServer.id)
                         }
-                      />
-                    ) : (
-                      <HomeView
-                        hasServers={servers.length > 0}
-                        userName={user?.name}
-                        ownProfile={ownProfile}
-                        onOpenOwnProfile={() => setOwnProfileServerId(null)}
-                        onCreateClick={() => setIsCreateModalOpen(true)}
-                        onJoinClick={() => setIsJoinModalOpen(true)}
                       />
                     )}
 
