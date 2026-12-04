@@ -6,10 +6,9 @@ import {
   EMPTY_HOME_TITLE,
   JOIN_WITH_LINK_DESCRIPTION,
   JOIN_WITH_LINK_TITLE,
-  UNLIMITED_INVITES_FEATURE,
 } from "@discordia/client-shared";
 
-import { Hash, Link2, Plus, Users, Volume2, Zap } from "lucide-react";
+import { Link2, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface ActionCardProps {
@@ -64,13 +63,6 @@ function ActionCard({
     </button>
   );
 }
-
-const FEATURE_PILLS = [
-  { icon: <Hash size={11} />, label: "Canales de texto" },
-  { icon: <Volume2 size={11} />, label: "Canales de voz" },
-  { icon: <Zap size={11} />, label: "Roles y permisos" },
-  { icon: <Users size={11} />, label: UNLIMITED_INVITES_FEATURE },
-];
 
 const FLOATING_SERVERS = [
   {
@@ -129,11 +121,11 @@ export function EmptyState({
             return (
               <div
                 key={label}
-                className="home-empty-float absolute flex size-10 items-center justify-center rounded-2xl text-lg shadow-xl"
+                className="home-empty-float absolute flex size-9 items-center justify-center rounded-xl text-base shadow-xl"
                 style={{
                   background: gradient,
-                  left: `calc(50% + ${x}px - 20px)`,
-                  top: `calc(50% + ${y}px - 20px)`,
+                  left: `calc(50% + ${x}px - 18px)`,
+                  top: `calc(50% + ${y}px - 18px)`,
                   border: "2px solid rgba(168,198,223,0.15)",
                   animationDelay: delay,
                 }}
@@ -222,19 +214,6 @@ export function EmptyState({
             cta="Ingresar código"
             onClick={onJoinClick}
           />
-        </div>
-
-        {/* Feature pills */}
-        <div className="flex flex-wrap justify-center gap-2">
-          {FEATURE_PILLS.map(({ icon, label }) => (
-            <div
-              key={label}
-              className="bg-surface-input border-line text-content-subtle flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs"
-            >
-              {icon}
-              {label}
-            </div>
-          ))}
         </div>
       </div>
 

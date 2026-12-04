@@ -10,7 +10,7 @@ interface TooltipProps {
   children: ReactNode;
   /** Ancho del hijo: por default se ajusta al contenido. */
   className?: string;
-  align?: "center" | "end";
+  align?: "start" | "center" | "end";
 }
 
 export function Tooltip({
@@ -37,7 +37,11 @@ export function Tooltip({
         className={cn(
           "bg-surface-raised border-line text-content pointer-events-none absolute top-full z-50",
           "mt-1.5 rounded-md border px-2 py-1 text-xs whitespace-nowrap shadow-lg",
-          align === "end" ? "right-0" : "left-1/2 -translate-x-1/2",
+          align === "end"
+            ? "right-0"
+            : align === "start"
+              ? "left-0"
+              : "left-1/2 -translate-x-1/2",
           "opacity-0 transition-opacity",
           !isSuppressed &&
             "group-hover/tooltip:opacity-100 group-has-[:focus-visible]/tooltip:opacity-100",
