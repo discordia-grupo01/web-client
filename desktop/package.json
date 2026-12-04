@@ -22,6 +22,9 @@
     "files": [
       "main.js",
       "preload.js",
+      "screen-share.js",
+      "screen-picker.html",
+      "screen-picker-preload.js",
       "offline.html",
       "icon.png"
     ],

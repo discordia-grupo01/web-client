@@ -10,6 +10,8 @@ const {
 } = require("electron");
 const path = require("node:path");
 
+const { setupScreenShare } = require("./screen-share");
+
 const PRODUCTION_URL = "https://discordia-g1.vercel.app";
 const DEV_URL = "http://localhost:3000";
 
@@ -32,6 +34,7 @@ const ICON_PATH = path.join(__dirname, "icon.png");
 // El micrófono (media) lo pide LiveKit al entrar a un canal de voz.
 const ALLOWED_PERMISSIONS = new Set([
   "media",
+  "display-capture",
   "notifications",
   "fullscreen",
   "clipboard-sanitized-write",
@@ -185,6 +188,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     setupPermissions();
+    setupScreenShare((origin) => originOf(origin) === APP_ORIGIN);
     mainWindow = createWindow();
     tray = createTray(mainWindow);
 
