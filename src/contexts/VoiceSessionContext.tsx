@@ -157,7 +157,7 @@ export function VoiceSessionProvider({ children }: { children: ReactNode }) {
       const enabled = !stateRef.current.muted && canPublish;
       try {
         await room.localParticipant.setMicrophoneEnabled(enabled);
-        setMediaError(null);
+        if (enabled) setMediaError(null);
       } catch (error) {
         if (!enabled) return;
         setMediaError(voiceMediaErrorOf("mic", error));
