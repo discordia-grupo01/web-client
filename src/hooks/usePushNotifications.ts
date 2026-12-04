@@ -20,13 +20,18 @@ import {
   getPushSettingsRequest,
   updatePushSettingsRequest,
 } from "@/services/push/client";
+import { desktopBridge } from "@/lib/desktopBridge";
+import {
+  isDesktopDeviceEnabled,
+  setDesktopDeviceEnabled,
+} from "@/utils/desktopNotificationPreferences";
 
 export type PushBrowserStatus =
   "loading" | "unsupported" | "denied" | "off" | "on";
 
 export function usePushDeviceSync(userId: string | null) {
   useEffect(() => {
-    if (!userId || !isWebPushSupported()) return;
+    if (!userId || !isWebPushSupported() || desktopBridge()) return;
     if (Notification.permission !== "granted") return;
     if (!isPushWanted(userId) || readPushDeviceId(userId)) return;
     void registerThisBrowser(userId);
@@ -36,6 +41,9 @@ export function usePushDeviceSync(userId: string | null) {
 async function readBrowserStatus(
   userId: string | null,
 ): Promise<PushBrowserStatus> {
+  if (desktopBridge()) {
+    return userId && isDesktopDeviceEnabled(userId) ? "on" : "off";
+  }
   if (!isWebPushSupported()) return "unsupported";
   if (Notification.permission === "denied") return "denied";
   if (!userId) return "off";
@@ -51,9 +59,11 @@ export function usePushNotifications(userId: string | null) {
     useState<PushBrowserStatus>("loading");
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
     let isCancelled = false;
+    setIsDesktop(desktopBridge() !== null);
 
     void getPushSettingsRequest().then((result) => {
       if (isCancelled) return;
@@ -86,7 +96,13 @@ export function usePushNotifications(userId: string | null) {
   );
 
   const enableBrowser = useCallback(async () => {
-    if (!userId || !isWebPushSupported()) return;
+    if (!userId) return;
+    if (desktopBridge()) {
+      setDesktopDeviceEnabled(userId, true);
+      setBrowserStatus("on");
+      return;
+    }
+    if (!isWebPushSupported()) return;
     setIsBusy(true);
     setError(null);
 
@@ -113,6 +129,11 @@ export function usePushNotifications(userId: string | null) {
 
   const disableBrowser = useCallback(async () => {
     if (!userId) return;
+    if (desktopBridge()) {
+      setDesktopDeviceEnabled(userId, false);
+      setBrowserStatus("off");
+      return;
+    }
     setIsBusy(true);
     setError(null);
 
@@ -129,6 +150,7 @@ export function usePushNotifications(userId: string | null) {
   return {
     accountEnabled,
     browserStatus,
+    isDesktop,
     isBusy,
     error,
     setAccountEnabled,

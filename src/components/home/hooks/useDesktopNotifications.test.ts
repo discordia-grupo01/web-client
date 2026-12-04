@@ -17,6 +17,7 @@ vi.mock("@/services/profile/client", () => ({
 
 import { useDesktopNotifications } from "@/components/home/hooks/useDesktopNotifications";
 import { getPublicProfileRequest } from "@/services/profile/client";
+import { setDesktopDeviceEnabled } from "@/utils/desktopNotificationPreferences";
 
 const shown: { title: string; options: NotificationOptions }[] = [];
 let lastNotification: { onclick: (() => void) | null } | null = null;
@@ -96,6 +97,7 @@ beforeEach(() => {
   FakeNotification.permission = "granted";
   vi.stubGlobal("Notification", FakeNotification);
   window.discordiaDesktop = { showWindow };
+  localStorage.clear();
 });
 
 afterEach(() => {
@@ -159,10 +161,10 @@ describe("useDesktopNotifications", () => {
     expect(shown).toEqual([]);
   });
 
-  it("una mención nombra el canal", () => {
+  it("una mención nombra el canal", async () => {
     const result = mount();
 
-    act(() =>
+    await act(async () =>
       result.current.mention({
         server_id: "s1",
         channel_id: "c1",
@@ -173,7 +175,7 @@ describe("useDesktopNotifications", () => {
     expect(shown[0].title).toBe("Te mencionaron en #general");
   });
 
-  it("no avisa una mención de un canal silenciado", () => {
+  it("no avisa una mención de un canal silenciado", async () => {
     const result = mount({
       settings: {
         mutedServers: {},
@@ -183,7 +185,7 @@ describe("useDesktopNotifications", () => {
       },
     });
 
-    act(() =>
+    await act(async () =>
       result.current.mention({
         server_id: "s1",
         channel_id: "c1",
@@ -194,64 +196,77 @@ describe("useDesktopNotifications", () => {
     expect(shown).toEqual([]);
   });
 
-  it("avisa solo cuando un canal pasa a tener mensajes sin leer", () => {
+  it("avisa solo cuando un canal pasa a tener mensajes sin leer", async () => {
     const result = mount();
 
-    act(() => result.current.unread(unreadUpdate(), true));
-    act(() => result.current.unread(unreadUpdate({ notify: false }), false));
-    act(() => result.current.unread(unreadUpdate({ mention: true }), false));
+    await act(async () => result.current.unread(unreadUpdate(), true));
+    await act(async () =>
+      result.current.unread(unreadUpdate({ notify: false }), false),
+    );
+    await act(async () =>
+      result.current.unread(unreadUpdate({ mention: true }), false),
+    );
     expect(shown).toEqual([]);
 
-    act(() => result.current.unread(unreadUpdate(), false));
+    await act(async () => result.current.unread(unreadUpdate(), false));
     expect(shown[0].title).toBe("Nuevos mensajes en #general");
   });
 
-  it("no avisa lo de un servidor suspendido", () => {
+  it("no avisa lo de un servidor suspendido", async () => {
     const result = mount({ suspendedServerIds: new Set(["s1"]) });
 
-    act(() => result.current.unread(unreadUpdate(), false));
+    await act(async () => result.current.unread(unreadUpdate(), false));
 
     expect(shown).toEqual([]);
   });
 
-  it("no avisa en No molestar", () => {
+  it("no avisa en No molestar", async () => {
     const result = mount({ isDoNotDisturb: () => true });
 
-    act(() => result.current.unread(unreadUpdate(), false));
+    await act(async () => result.current.unread(unreadUpdate(), false));
 
     expect(shown).toEqual([]);
   });
 
-  it("no avisa lo que ya estás mirando con la ventana enfocada", () => {
+  it("no avisa lo que ya estás mirando con la ventana enfocada", async () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
     const result = mount({ isViewing: () => true });
 
-    act(() => result.current.unread(unreadUpdate(), false));
+    await act(async () => result.current.unread(unreadUpdate(), false));
 
     expect(shown).toEqual([]);
   });
 
-  it("avisa lo que estás mirando si la ventana no está enfocada", () => {
+  it("avisa lo que estás mirando si la ventana no está enfocada", async () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(false);
     const result = mount({ isViewing: () => true });
 
-    act(() => result.current.unread(unreadUpdate(), false));
+    await act(async () => result.current.unread(unreadUpdate(), false));
 
     expect(shown).toHaveLength(1);
   });
 
-  it("fuera de la app de escritorio no muestra nada", () => {
+  it("fuera de la app de escritorio no muestra nada", async () => {
     delete window.discordiaDesktop;
     const result = mount();
 
-    act(() => result.current.unread(unreadUpdate(), false));
+    await act(async () => result.current.unread(unreadUpdate(), false));
 
     expect(shown).toEqual([]);
   });
 
-  it("al hacer clic trae la ventana y abre el canal", () => {
+  it("no muestra nada si se desactivó en este dispositivo", async () => {
+    setDesktopDeviceEnabled("me", false);
     const result = mount();
-    act(() => result.current.unread(unreadUpdate(), false));
+
+    await act(async () => result.current.unread(unreadUpdate(), false));
+
+    expect(shown).toEqual([]);
+  });
+
+  it("al hacer clic trae la ventana y abre el canal", async () => {
+    const result = mount();
+    await act(async () => result.current.unread(unreadUpdate(), false));
 
     lastNotification?.onclick?.();
 

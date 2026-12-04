@@ -23,6 +23,7 @@ import {
 import { useBlockedUsersContext } from "@/contexts/BlockedUsersContext";
 import { desktopBridge } from "@/lib/desktopBridge";
 import { getPublicProfileRequest } from "@/services/profile/client";
+import { isDesktopDeviceEnabled } from "@/utils/desktopNotificationPreferences";
 
 const ICON_PATH = "/push-icon.png";
 
@@ -61,6 +62,8 @@ export function useDesktopNotifications(options: DesktopNotificationsOptions) {
       const bridge = desktopBridge();
       const current = latest.current;
       if (!bridge || Notification.permission !== "granted") return;
+      if (!current.currentUserId) return;
+      if (!isDesktopDeviceEnabled(current.currentUserId)) return;
       if (current.isDoNotDisturb()) return;
       if (document.hasFocus() && current.isViewing(card.target)) return;
 
