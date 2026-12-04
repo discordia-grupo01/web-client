@@ -45,10 +45,14 @@ export type {
   SendDmResult,
 } from "@discordia/client-shared";
 
+export type DirectMessagesCallbacks = UserRoomCallbacks & {
+  onNewDm?: (payload: NewDmPayload) => void;
+};
+
 export function useDirectMessages(
   currentAuthor: MessageAuthor | null,
   isViewActive: boolean,
-  callbacks: UserRoomCallbacks = {},
+  callbacks: DirectMessagesCallbacks = {},
 ) {
   const currentUserId = currentAuthor?.id ?? null;
   const { blockedIds } = useBlockedUsersContext();
@@ -91,8 +95,10 @@ export function useDirectMessages(
   }, [reload]);
 
   const applyDm = useCallback(
-    (payload: NewDmPayload) =>
-      setConversations((prev) => applyNewDm(prev, payload, currentUserId)),
+    (payload: NewDmPayload) => {
+      setConversations((prev) => applyNewDm(prev, payload, currentUserId));
+      callbacksRef.current.onNewDm?.(payload);
+    },
     [currentUserId],
   );
 

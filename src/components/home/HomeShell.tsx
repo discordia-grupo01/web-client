@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { DirectMessagesView } from "@/components/direct-messages/DirectMessagesView";
 import { useCallPartnerResolver } from "@/components/home/hooks/useCallPartnerResolver";
+import { useDesktopNotifications } from "@/components/home/hooks/useDesktopNotifications";
 import { PrivateCallBanner } from "@/components/private-call/PrivateCallBanner";
 import { PrivateCallDialog } from "@/components/private-call/PrivateCallDialog";
 import { PrivateCallNotice } from "@/components/private-call/PrivateCallNotice";
@@ -243,7 +244,9 @@ function HomeShellContent({
       onMention: (payload) => {
         mentions.receive(payload);
         setNotificationsSignal((signal) => signal + 1);
+        desktopNotifications.mention(payload);
       },
+      onNewDm: (payload) => void desktopNotifications.directMessage(payload),
       onRejoined: () => {
         mentions.reload();
         reloadServers();
@@ -403,7 +406,27 @@ function HomeShellContent({
     currentAuthor?.id ?? null,
     openChannelId,
     suspendedIds,
+    (payload, wasUnread) => desktopNotifications.unread(payload, wasUnread),
   );
+  const desktopNotifications = useDesktopNotifications({
+    currentUserId: currentAuthor?.id ?? null,
+    servers,
+    suspendedServerIds: suspendedIds,
+    conversations: directMessages.conversations,
+    settings: notificationSettings?.settings,
+    isDoNotDisturb: () => presence.store.getState().ownChoice === "dnd",
+    isViewing: (target) =>
+      target.kind === "channel"
+        ? view === "servers" &&
+          selectedServerId === target.serverId &&
+          lastChannelId === target.channelId
+        : view === "direct-messages" &&
+          directMessages.activeSummary?.partner.id === target.partnerId,
+    open: (target) =>
+      target.kind === "channel"
+        ? openMention(target.serverId, target.channelId)
+        : openNotificationConversation(target.partnerId),
+  });
   const openChannelMentions = openChannelId
     ? (mentions.byChannel[openChannelId] ?? 0)
     : 0;

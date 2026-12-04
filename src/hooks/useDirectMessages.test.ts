@@ -150,6 +150,24 @@ describe("useDirectMessages", () => {
     });
   });
 
+  it("le pasa cada new_dm a onNewDm", async () => {
+    const onNewDm = vi.fn();
+    renderHook(() => useDirectMessages(ME, true, { onNewDm }));
+    await waitFor(() => expect(room.join).toHaveBeenCalled());
+    act(() => room.joinPush.fire("ok"));
+    await act(async () => {});
+    const dm = {
+      conversation_id: "conv2",
+      partner_id: "beto",
+      message: message("m2", "beto"),
+    };
+
+    act(() => room.handlers.new_dm(dm));
+    await act(async () => {});
+
+    expect(onNewDm).toHaveBeenCalledWith(dm);
+  });
+
   it("abrir una conversacion sin leer la marca leida", async () => {
     vi.mocked(listConversationsRequest).mockResolvedValue({
       ok: true,
