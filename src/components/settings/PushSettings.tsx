@@ -5,11 +5,14 @@ import {
   PUSH_ACCOUNT_LABEL,
   PUSH_ACCOUNT_OFF_NOTE,
   PUSH_DISABLE_BROWSER_LABEL,
+  PUSH_DISABLE_DEVICE_LABEL,
   PUSH_ENABLE_BROWSER_LABEL,
+  PUSH_ENABLE_DEVICE_LABEL,
   PUSH_PERMISSION_DENIED,
   PUSH_THIS_BROWSER_OFF,
   PUSH_THIS_BROWSER_ON,
   PUSH_THIS_BROWSER_TITLE,
+  PUSH_THIS_DEVICE_TITLE,
   PUSH_UNSUPPORTED,
 } from "@discordia/client-shared";
 
@@ -26,10 +29,27 @@ import { SettingsRow } from "@/components/ui/settings/SettingsRow";
 import { SettingsSection } from "@/components/ui/settings/SettingsSection";
 import { Switch } from "@/components/ui/Switch";
 
+const BROWSER_TEXTS = {
+  title: PUSH_THIS_BROWSER_TITLE,
+  on: PUSH_THIS_BROWSER_ON,
+  off: PUSH_THIS_BROWSER_OFF,
+  enable: PUSH_ENABLE_BROWSER_LABEL,
+  disable: PUSH_DISABLE_BROWSER_LABEL,
+};
+
+const DEVICE_TEXTS = {
+  title: PUSH_THIS_DEVICE_TITLE,
+  on: "Este dispositivo muestra notificaciones.",
+  off: "Este dispositivo no muestra notificaciones.",
+  enable: PUSH_ENABLE_DEVICE_LABEL,
+  disable: PUSH_DISABLE_DEVICE_LABEL,
+};
+
 export function PushSettings() {
   const { user } = useAuth();
   const push = usePushNotifications(user ? String(user.id) : null);
   const isAccountOff = push.accountEnabled === false;
+  const texts = push.isDesktop ? DEVICE_TEXTS : BROWSER_TEXTS;
   const isLoading =
     (push.accountEnabled === null && !push.error) ||
     push.browserStatus === "loading";
@@ -71,7 +91,7 @@ export function PushSettings() {
           />
         </SettingsCard>
 
-        <SettingsGroup label={PUSH_THIS_BROWSER_TITLE}>
+        <SettingsGroup label={texts.title}>
           <SettingsCard className="py-4">
             {push.browserStatus === "unsupported" ? (
               <p className="text-content-muted text-sm">{PUSH_UNSUPPORTED}</p>
@@ -82,9 +102,7 @@ export function PushSettings() {
             ) : (
               <>
                 <p className="text-content-muted mb-3 text-sm">
-                  {push.browserStatus === "on"
-                    ? PUSH_THIS_BROWSER_ON
-                    : PUSH_THIS_BROWSER_OFF}
+                  {push.browserStatus === "on" ? texts.on : texts.off}
                 </p>
                 <Button
                   type="button"
@@ -96,11 +114,11 @@ export function PushSettings() {
                       : push.enableBrowser())
                   }
                 >
-                  {push.browserStatus === "on"
-                    ? PUSH_DISABLE_BROWSER_LABEL
-                    : PUSH_ENABLE_BROWSER_LABEL}
+                  {push.browserStatus === "on" ? texts.disable : texts.enable}
                 </Button>
-                {isAccountOff && push.browserStatus === "on" ? (
+                {isAccountOff &&
+                !push.isDesktop &&
+                push.browserStatus === "on" ? (
                   <p className="text-content-subtle mt-3 text-xs">
                     {PUSH_ACCOUNT_OFF_NOTE}
                   </p>

@@ -8,6 +8,7 @@ import {
   unreadFlagsByServer,
   type UnreadState,
   type UnreadTracker,
+  type UnreadUpdatedPayload,
   withoutSuspendedEntries,
 } from "@discordia/client-shared";
 
@@ -29,8 +30,14 @@ export function useUnreadState(
   userId: string | null,
   openChannelId: string | null,
   suspendedServerIds: ReadonlySet<string> = NO_SUSPENDED,
+  onUpdated?: (payload: UnreadUpdatedPayload, wasUnread: boolean) => void,
 ) {
   const [state, setState] = useState<UnreadState>(NO_UNREAD);
+  const stateRef = useRef<UnreadState>(NO_UNREAD);
+  const onUpdatedRef = useRef(onUpdated);
+  useEffect(() => {
+    onUpdatedRef.current = onUpdated;
+  });
   const [statusRevision, setStatusRevision] = useState(0);
   const openChannelRef = useRef(openChannelId);
   const trackerRef = useRef<UnreadTracker | null>(null);
@@ -41,7 +48,10 @@ export function useUnreadState(
     const tracker = createUnreadTracker({
       markRead: (channelId) => connection?.markRead(channelId),
       markAllRead: () => connection?.markAllRead() ?? Promise.resolve(false),
-      onChange: setState,
+      onChange: (next) => {
+        stateRef.current = next;
+        setState(next);
+      },
     });
     tracker.setOpenChannel(openChannelRef.current);
     let snapshots = 0;
@@ -52,13 +62,18 @@ export function useUnreadState(
         if (snapshots > 1) changeBus.refreshAll();
       },
       changed: changeBus.publish,
-      updated: tracker.applyUpdate,
+      updated: (payload) => {
+        const wasUnread = payload.channel_id in stateRef.current;
+        tracker.applyUpdate(payload);
+        onUpdatedRef.current?.(payload, wasUnread);
+      },
       statusChanged: () => setStatusRevision((revision) => revision + 1),
     });
     trackerRef.current = tracker;
     return () => {
       connection.disconnect();
       trackerRef.current = null;
+      stateRef.current = NO_UNREAD;
       setState(NO_UNREAD);
       setStatusRevision(0);
     };

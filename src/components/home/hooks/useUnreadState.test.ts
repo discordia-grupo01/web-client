@@ -212,6 +212,18 @@ describe("useUnreadState", () => {
     });
   });
 
+  it("avisa cada actualización diciendo si el canal ya estaba sin leer", () => {
+    const onUpdated = vi.fn();
+    renderHook(() => useUnreadState("me", null, undefined, onUpdated));
+    act(() => handlers.snapshot(snapshot));
+
+    act(() => handlers.updated(update("c3", true)));
+    act(() => handlers.updated(update("c1", true, 1)));
+
+    expect(onUpdated).toHaveBeenNthCalledWith(1, update("c3", true), false);
+    expect(onUpdated).toHaveBeenNthCalledWith(2, update("c1", true, 1), true);
+  });
+
   it("recarga todo al reconectar pero no en la primera conexión", () => {
     const refreshAll = vi.spyOn(changeBus, "refreshAll");
     renderHook(() => useUnreadState("me", null));
