@@ -1,5 +1,16 @@
-const { app, BrowserWindow, net, session, shell } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  Menu,
+  net,
+  session,
+  shell,
+  Tray,
+} = require("electron");
 const path = require("node:path");
+
+const { setupScreenShare } = require("./screen-share");
 
 const PRODUCTION_URL = "https://discordia-g1.vercel.app";
 const DEV_URL = "http://localhost:3000";
@@ -17,9 +28,13 @@ const ERR_ABORTED = -3;
 
 const RETRY_MS = 5000;
 
+const APP_ID = "com.discordia.desktop";
+const ICON_PATH = path.join(__dirname, "icon.png");
+
 // El micrófono (media) lo pide LiveKit al entrar a un canal de voz.
 const ALLOWED_PERMISSIONS = new Set([
   "media",
+  "display-capture",
   "notifications",
   "fullscreen",
   "clipboard-sanitized-write",
@@ -89,8 +104,9 @@ function createWindow() {
     minHeight: 560,
     show: false,
     autoHideMenuBar: true,
-    icon: path.join(__dirname, "icon.png"),
+    icon: ICON_PATH,
     webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -116,24 +132,65 @@ function createWindow() {
     },
   );
 
+  win.on("close", (event) => {
+    if (isQuitting) return;
+    event.preventDefault();
+    win.hide();
+  });
+
   win.loadURL(APP_URL);
   return win;
 }
+
+function showWindow(win) {
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function createTray(win) {
+  const tray = new Tray(ICON_PATH);
+  tray.setToolTip("Discordia");
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: "Abrir Discordia", click: () => showWindow(win) },
+      { type: "separator" },
+      { label: "Salir", click: () => app.quit() },
+    ]),
+  );
+  tray.on("click", () => showWindow(win));
+  return tray;
+}
+
+let isQuitting = false;
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   let mainWindow = null;
+  let tray = null;
+
+  app.setAppUserModelId(APP_ID);
 
   app.on("second-instance", () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
+    if (mainWindow) showWindow(mainWindow);
+  });
+
+  app.on("before-quit", () => {
+    isQuitting = true;
+  });
+
+  ipcMain.on("window:show", (event) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    if (originOf(event.senderFrame?.url) !== APP_ORIGIN) return;
+    showWindow(mainWindow);
   });
 
   app.whenReady().then(() => {
     setupPermissions();
+    setupScreenShare((origin) => originOf(origin) === APP_ORIGIN);
     mainWindow = createWindow();
+    tray = createTray(mainWindow);
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) {

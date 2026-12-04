@@ -311,6 +311,47 @@ describe("usePushNotifications", () => {
       expect(markPushWanted).not.toHaveBeenCalled();
     });
   });
+
+  describe("en la app de escritorio", () => {
+    beforeEach(() => {
+      localStorage.clear();
+      window.discordiaDesktop = { showWindow: vi.fn() };
+    });
+
+    afterEach(() => {
+      delete window.discordiaDesktop;
+    });
+
+    it("este dispositivo arranca activo y no usa Web Push", async () => {
+      const { result } = await renderLoaded();
+
+      expect(result.current.isDesktop).toBe(true);
+      expect(result.current.browserStatus).toBe("on");
+      expect(getThisBrowserSubscription).not.toHaveBeenCalled();
+    });
+
+    it("desactivarlo y activarlo no registra ni borra dispositivos", async () => {
+      const { result } = await renderLoaded();
+
+      await act(() => result.current.disableBrowser());
+      expect(result.current.browserStatus).toBe("off");
+
+      await act(() => result.current.enableBrowser());
+      expect(result.current.browserStatus).toBe("on");
+      expect(registerThisBrowser).not.toHaveBeenCalled();
+      expect(unregisterThisBrowser).not.toHaveBeenCalled();
+    });
+
+    it("lo desactivado se recuerda al volver a abrir", async () => {
+      const first = await renderLoaded();
+      await act(() => first.result.current.disableBrowser());
+      first.unmount();
+
+      const { result } = await renderLoaded();
+
+      expect(result.current.browserStatus).toBe("off");
+    });
+  });
 });
 
 describe("usePushDeviceSync", () => {
@@ -362,6 +403,15 @@ describe("usePushDeviceSync", () => {
     renderHook(() => usePushDeviceSync("u1"));
 
     expect(registerThisBrowser).not.toHaveBeenCalled();
+  });
+
+  it("no registra nada en la app de escritorio", () => {
+    window.discordiaDesktop = { showWindow: vi.fn() };
+
+    renderHook(() => usePushDeviceSync("u1"));
+
+    expect(registerThisBrowser).not.toHaveBeenCalled();
+    delete window.discordiaDesktop;
   });
 
   it("no repite el registro si el dispositivo ya esta registrado", () => {

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
+    />
+    <title>Compartir pantalla</title>
+    <script>
+      if (matchMedia("(prefers-color-scheme: light)").matches) {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
+    <style>
+      :root {
+        --bg: #1e2d42;
+        --card: #243347;
+        --card-hover: #2d3f52;
+        --border: #2a3d52;
+        --text: #f5f2eb;
+        --text-muted: #a8c6df;
+        --accent: #245c6b;
+      }
+      [data-theme="light"] {
+        --bg: #fbf7f0;
+        --card: #ffffff;
+        --card-hover: #f0ede5;
+        --border: #d5cec3;
+        --text: #18181b;
+        --text-muted: #245c6b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 20px 24px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 18px;
+      }
+      h2 {
+        margin: 20px 0 10px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .source {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--card);
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .source:hover,
+      .source:focus-visible {
+        background: var(--card-hover);
+        border-color: var(--accent);
+        outline: none;
+      }
+      .source img {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: contain;
+        border-radius: 6px;
+        background: #000;
+      }
+      .source span {
+        overflow: hidden;
+        font-size: 13px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      footer {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 20px;
+      }
+      .cancel {
+        padding: 8px 16px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Elegí qué compartir</h1>
+    <section id="screens" hidden>
+      <h2>Pantallas</h2>
+      <div class="grid"></div>
+    </section>
+    <section id="windows" hidden>
+      <h2>Ventanas</h2>
+      <div class="grid"></div>
+    </section>
+    <footer>
+      <button class="cancel" type="button">Cancelar</button>
+    </footer>
+    <script>
+      function sourceButton(source) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "source";
+        const image = document.createElement("img");
+        image.src = source.thumbnail;
+        image.alt = "";
+        const name = document.createElement("span");
+        name.textContent = source.name;
+        button.append(image, name);
+        button.addEventListener("click", () =>
+          window.screenPicker.choose(source.id),
+        );
+        return button;
+      }
+
+      window.screenPicker.getSources().then((sources) => {
+        for (const source of sources) {
+          const section = document.getElementById(
+            source.isScreen ? "screens" : "windows",
+          );
+          section.hidden = false;
+          section.querySelector(".grid").append(sourceButton(source));
+        }
+      });
+
+      document
+        .querySelector(".cancel")
+        .addEventListener("click", () => window.screenPicker.choose(null));
+    </script>
+  </body>
+</html>

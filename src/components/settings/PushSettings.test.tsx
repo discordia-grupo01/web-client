@@ -105,6 +105,28 @@ describe("PushSettings", () => {
     expect(disableBrowser).toHaveBeenCalled();
   });
 
+  it("en la app de escritorio habla de este dispositivo", () => {
+    setup({ isDesktop: true, browserStatus: "on" });
+
+    expect(screen.getByText("Este dispositivo")).toBeInTheDocument();
+    expect(
+      screen.getByText("Este dispositivo muestra notificaciones."),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Desactivar en este dispositivo" }),
+    );
+
+    expect(disableBrowser).toHaveBeenCalled();
+  });
+
+  it("en la app de escritorio no avisa que la cuenta tiene el push apagado", () => {
+    setup({ isDesktop: true, browserStatus: "on", accountEnabled: false });
+
+    expect(
+      screen.queryByText(/Las notificaciones push de tu cuenta están apagadas/),
+    ).not.toBeInTheDocument();
+  });
+
   it("deshabilita el boton mientras trabaja o carga", () => {
     setup({ isBusy: true });
     expect(
